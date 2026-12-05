@@ -8,6 +8,10 @@ export const Route = createFileRoute("/")({
     meta: [
       { title: "Supercar Highway Dash" },
       { name: "description", content: "Jogo de corrida de supercarros na rodovia, com fuga da polícia e garagem." },
+      { property: "og:title", content: "Supercar Highway Dash" },
+      { property: "og:description", content: "Corra entre o trânsito, escape da polícia e monte sua garagem de supercarros." },
+      { property: "og:type", content: "website" },
+      { name: "twitter:card", content: "summary_large_image" },
     ],
   }),
   component: Index,
@@ -44,7 +48,7 @@ function Index() {
     client ??= new Promise<void>((resolve, reject) => {
       const script = document.createElement("script");
       script.type = "module";
-      script.src = "/game/index-v2.js";
+      script.src = "/game/index-v3.js";
       script.onload = () => resolve();
       script.onerror = reject;
       document.head.appendChild(script);

@@ -102,10 +102,10 @@ import {
     yt as tt,
     z as nt,
     zn as rt
-} from "./index-v2.js";
+} from "./index-v3.js";
 import {
     applyCarCustom as it
-} from "./car-paint-v2.js";
+} from "./car-paint-v3.js";
 import {
     fetchGlb as at,
     i as ot,
@@ -115,7 +115,7 @@ import {
     r as ut,
     t as dt,
     trimChironForTrack as ft
-} from "./models3d-v2.js";
+} from "./models3d-v3.js";
 var pt = 4.6,
     mt = 2.9,
     ht = 1.5,

@@ -1,4 +1,6 @@
-const __vite__mapDeps = (i, m = __vite__mapDeps, d = (m.f || (m.f = ["game/render3d-v2.js", "game/car-paint-v2.js", "game/models3d-v2.js"]))) => i.map(i => d[i]);
+import { advanceCommittedLane, chooseNpcLane, createTrafficAdvisor, isLaneSafe } from "./npc-ai-core-v1.js";
+
+const __vite__mapDeps = (i, m = __vite__mapDeps, d = (m.f || (m.f = ["game/render3d-v3.js", "game/car-paint-v3.js", "game/models3d-v3.js"]))) => i.map(i => d[i]);
 var e = Object.create,
     t = Object.defineProperty,
     n = Object.getOwnPropertyDescriptor,
@@ -39787,7 +39789,7 @@ function gw({
             } = await _x(async () => {
                 let {
                     applyCarCustom: e
-                } = await import(`./car-paint-v2.js`);
+                } = await import(`./car-paint-v3.js`);
                 return {
                     applyCarCustom: e
                 }
@@ -39837,7 +39839,7 @@ function gw({
                     } = await _x(async () => {
                         let {
                             OrbitControls: e
-                        } = await import(`./OrbitControls-v2.js`);
+                        } = await import(`./OrbitControls-v3.js`);
                         return {
                             OrbitControls: e
                         }
@@ -39854,7 +39856,7 @@ function gw({
                     } = await _x(async () => {
                         let {
                             RoomEnvironment: e
-                        } = await import(`./RoomEnvironment-v2.js`);
+                        } = await import(`./RoomEnvironment-v3.js`);
                         return {
                             RoomEnvironment: e
                         }
@@ -39865,7 +39867,7 @@ function gw({
                 }, []);
             if (e) return;
             const [{ loadCar }, { addGarageEnvironment: M }] = await Promise.all([
-                import(`./models3d-v2.js`), import(`./garage-environment-v2.js`)
+                import(`./models3d-v3.js`), import(`./garage-environment-v3.js`)
             ]);
             if (e) return;
             const C = await loadCar(n);
@@ -41988,6 +41990,8 @@ var NT = 3.5,
             cutIn: !1
         };
         traffic = [];
+        npcSequence = 0;
+        trafficAdvisor = createTrafficAdvisor();
         lastBugattiZ = null;
         particles = [];
         streaks = [];
@@ -42109,7 +42113,7 @@ var NT = 3.5,
             return this.roadX + this.laneW * (e + .5)
         }
         start() {
-            this.phase = `playing`, this.traffic = [], this.particles = [];
+            this.phase = `playing`, this.npcSequence = 0, this.trafficAdvisor.reset(), this.traffic = [], this.particles = [];
             let e = this.player;
             e.x = this.laneX(1), e.vx = 0, e.rot = 0, e.spin = 0, e.speed = 0, this.pz = 0, this.distance = 0, this.lastBugattiZ = null, this.topSpeed = 0, this.currentGear = 1, this.lastGear = 1, this.exhaustFlameTimer = 0, this.crashT = 0, this.shake = 0, this.flash = 0, this.wallHits = 0, this.wallHitT = 0, window.dispatchEvent(new CustomEvent(`highway:hits`, { detail: 0 })), this.runId += 1, this.railHit = null, this.bumperSide = 0, this.gameOverOutcome = `crash`, this.nextSpawnZ = this.threeD ? 290 : (this.baseY + 260) / this.k, this.boostEnergy = 100, this.boostActive = !1, this.highBeamTimer = 0, this.nearMissCombo = 0, this.comboTimer = 0, this.lastNearMissEvent = void 0, this.nearMissEventTimer = 0, this.lastRadarEvent = void 0, this.radarEventTimer = 0, this.passedRadars.clear(), this.rainSprayT = 0, this.police.z = -240, this.police.speed = 0, this.police.lane = 1, this.police.targetLane = 1, this.police.x = this.laneX(1), this.police.startDelay = bT, this.police.active = this.mode === `police`, this.police.blocking = !1, this.police.cutIn = !1, this.police.vx = 0, this.police.rot = 0, this.police.holdT = 0
         }
@@ -42309,18 +42313,16 @@ var NT = 3.5,
         }
         triggerHighBeamAlert() {
             let e = this.player,
-                t = GT(Math.floor((e.x - this.roadX) / this.laneW), 0, 2);
+                t = GT(Math.floor((e.x - this.roadX) / this.laneW), 0, 2),
+                r = { lane: t, targetLane: t, z: this.pz, speed: e.speed, type: `player`, hit: !1 };
             for (let n of this.traffic) {
-                if (n.hit) continue;
-                let r = n.z - this.pz;
-                if (r > 10 && r < 220 && (n.lane === t || Math.abs(n.x - e.x) < this.carW * 1.1) && n.yieldState !== `changing`) {
-                    n.originalCruise = n.originalCruise ?? n.cruise;
-                    let e = [];
-                    if (n.lane > 0 && n.lane - 1 !== t && e.push(n.lane - 1), n.lane < 2 && n.lane + 1 !== t && e.push(n.lane + 1), e.length === 0 && (n.lane > 0 && e.push(n.lane - 1), n.lane < 2 && e.push(n.lane + 1)), e.length > 0) {
-                        let t = e.find(e => jT(this.traffic, n, e, 14, 12)) ?? e[0];
-                        n.targetLane = t, n.signal = t < n.lane ? -1 : 1, n.signalTimer = 0, n.yieldState = jT(this.traffic, n, t, 14, 12) ? `changing` : `accelerating`
-                    }
-                }
+                if (n.hit || n.yieldState === `changing`) continue;
+                let i = n.z - this.pz;
+                if (i <= 10 || i >= 220 || n.lane !== t && Math.abs(n.x - e.x) >= this.carW * 1.1) continue;
+                let a = [n.lane - 1, n.lane + 1].filter(i => i !== t && isLaneSafe(n, this.traffic, i, r));
+                if (a.length === 0) continue;
+                let o = a[0];
+                n.originalCruise = n.originalCruise ?? n.cruise, n.targetLane = o, n.signal = o < n.lane ? -1 : 1, n.signalTimer = 0, n.yieldState = `changing`
             }
         }
         updatePolice(e) {
@@ -42382,11 +42384,11 @@ var NT = 3.5,
             }
             let r = n;
             if (r && r.yieldState !== `changing`) {
-                r.originalCruise = r.originalCruise ?? r.cruise;
-                let e = [];
-                if (r.lane > 0 && r.lane - 1 !== t && e.push(r.lane - 1), r.lane < 2 && r.lane + 1 !== t && e.push(r.lane + 1), e.length === 0 && (r.lane > 0 && e.push(r.lane - 1), r.lane < 2 && e.push(r.lane + 1)), e.length === 0) return;
-                let n = e.find(e => jT(this.traffic, r, e, 16, 14)) ?? e[0];
-                r.targetLane = n, r.signal = n < r.lane ? -1 : 1, r.signalTimer = 0, r.yieldState = jT(this.traffic, r, n, 16, 14) ? `changing` : `accelerating`
+                let n = { lane: t, targetLane: t, z: this.pz, speed: e.speed, type: `player`, hit: !1 },
+                    i = [r.lane - 1, r.lane + 1].filter(e => e !== t && isLaneSafe(r, this.traffic, e, n));
+                if (i.length === 0) return;
+                let a = i[0];
+                r.originalCruise = r.originalCruise ?? r.cruise, r.targetLane = a, r.signal = a < r.lane ? -1 : 1, r.signalTimer = 0, r.yieldState = `changing`
             }
         }
         updateTraffic(e) {
@@ -42397,70 +42399,67 @@ var NT = 3.5,
             ];
             for (let e of this.traffic) t[e.lane]?.push(e);
             for (let e of t) e.sort((e, t) => t.z - e.z);
-            let n = kT(this.traffic, this.spanM * NT),
-                r = new Map(this.traffic.map((e, t) => [e, n[t] ?? 1 / 0]));
+            let n = GT(Math.floor((this.player.x - this.roadX) / this.laneW), 0, 2),
+                r = { lane: n, targetLane: n, z: this.pz, speed: this.player.speed, type: `player`, hit: !1 };
+            this.trafficAdvisor.update(e, this.traffic, r, this.pz, this.phase === `playing`);
+            let i = kT(this.traffic, this.spanM * NT),
+                a = new Map(this.traffic.map((e, t) => [e, i[t] ?? 1 / 0]));
             for (let n of t)
                 for (let i = 0; i < n.length; i++) {
-                    let a = n[i];
-                    if (a.hit) a.speed *= Math.exp(-1.4 * e), a.rot += a.vr * e, a.vr *= Math.exp(-2 * e), a.x += a.vx * e, a.vx *= Math.exp(-3 * e);
+                    let o = n[i];
+                    if (o.hit) o.speed *= Math.exp(-1.4 * e), o.rot += o.vr * e, o.vr *= Math.exp(-2 * e), o.x += o.vx * e, o.vx *= Math.exp(-3 * e);
                     else {
-                        if (a.sportBase !== void 0 && a.yieldState === `idle` && (a.sportTimer = (a.sportTimer ?? 0) - e, a.sportTimer <= 0)) {
-                            let e = Yy(a.sportBase, !!a.sportPush, Math.random(), Math.random(), Math.random(), Jy[a.type]);
-                            a.sportPush = e.push, a.sportTimer = e.duration, a.originalCruise = e.cruise
+                        let s = this.trafficAdvisor.decision(o.npcId);
+                        o.aiPace = s?.pace ?? 0;
+                        if (o.sportBase !== void 0 && o.yieldState === `idle` && (o.sportTimer = (o.sportTimer ?? 0) - e, o.sportTimer <= 0)) {
+                            let e = Yy(o.sportBase, !!o.sportPush, Math.random(), Math.random(), Math.random(), Jy[o.type]);
+                            o.sportPush = e.push, o.sportTimer = e.duration, o.originalCruise = e.cruise
                         }
-                        if (a.yieldState === `accelerating`) {
-                            let t = Math.min(220, (a.originalCruise ?? a.cruise) + 65);
-                            a.cruise += (t - a.cruise) * (1 - Math.exp(-4.5 * e)), jT(this.traffic, a, a.targetLane, 16, 14) && (a.yieldState = `changing`);
-                            let n = this.laneX(a.lane);
-                            a.x += (n - a.x) * (1 - Math.exp(-10 * e)), a.rot = 0
-                        } else if (a.yieldState === `changing`) {
-                            let t = this.laneX(a.targetLane),
-                                n = t - a.x,
-                                r = Math.sign(n),
-                                i = Math.abs(a.z - this.pz) < this.lenM * 1.5 && Math.sign(this.player.x - a.x) === r,
-                                o = Math.abs(a.x - this.laneX(a.lane)) < this.laneW * .45 && !this.mergeRoom(a);
-                            if (!i && !o) {
-                                let n = $y(a.x, a.vx, a.rot, t, this.laneW, a.speed, this.k, e);
-                                a.x = n.x, a.vx = n.vx, a.rot = n.rot
-                            } else a.vx *= Math.exp(-8 * e), a.rot *= Math.exp(-6 * e);
-                            Math.abs(t - a.x) < this.laneW * .008 && Math.abs(a.vx) < this.laneW * .025 && (a.x = t, a.rot = 0, a.lane = a.targetLane, a.yieldState = `idle`, a.signal = 0, a.vx = 0)
+                        if (o.yieldState === `accelerating`) {
+                            let t = Math.min(220, (o.originalCruise ?? o.cruise) + 40);
+                            o.cruise += (t - o.cruise) * (1 - Math.exp(-4.5 * e)), isLaneSafe(o, this.traffic, o.targetLane, r) && (o.yieldState = `changing`);
+                            let n = this.laneX(o.lane);
+                            o.x += (n - o.x) * (1 - Math.exp(-10 * e)), o.rot = 0
+                        } else if (o.yieldState === `changing`) {
+                            let t = advanceCommittedLane(o, this.laneX(o.targetLane), this.laneW, this.k, e);
+                            o.x = t.x, o.vx = t.vx, o.rot = t.rot, t.arrived && (o.rot = 0, o.lane = o.targetLane, o.yieldState = `idle`, o.signal = 0, o.vx = 0, o.signalTimer = 0)
                         } else {
                             let t = n[i - 1],
-                                r = !!a.sportPush;
-                            if (t && t.z - a.z < this.spanM * (r ? 6 : 4) && a.cruise > t.speed + 8 && a.signalTimer > (r ? 1.5 : 3)) {
-                                let e = [a.lane - 1, a.lane + 1].find(e => MT(this.traffic, a, e, {
-                                    gapAhead: 24,
-                                    gapBehind: 22,
-                                    wallLen: this.spanM * NT
-                                }));
-                                e !== void 0 && (a.targetLane = e, a.signal = e < a.lane ? -1 : 1, a.signalTimer = 0, a.yieldState = `changing`)
+                                a = !!o.sportPush,
+                                c = o.type === `truck` || o.type === `bus`,
+                                l = t && t.z - o.z < this.spanM * (a ? 6 : 4) && o.cruise > t.speed + 8,
+                                u = s && s.lane !== o.lane && Math.abs(s.lane - o.lane) === 1;
+                            if ((l || u) && o.signalTimer > (a ? 1.5 : c ? 4 : 2.5)) {
+                                let e = chooseNpcLane(o, this.traffic, r, s?.lane);
+                                e !== null && (o.targetLane = e, o.signal = e < o.lane ? -1 : 1, o.signalTimer = 0, o.yieldState = `changing`)
                             }
-                            a.originalCruise !== void 0 && Math.abs(a.cruise - a.originalCruise) > 1 && (a.cruise += (a.originalCruise - a.cruise) * (1 - Math.exp(-(a.sportPush ? 1.2 : 2.5) * e)));
-                            let o = this.laneX(a.lane);
-                            a.x += (o - a.x) * (1 - Math.exp(-12 * e)), a.rot = 0, a.yieldState === `idle` && (a.signal = 0)
+                            let d = GT((o.originalCruise ?? o.cruise) * (1 + o.aiPace), 45, c ? 115 : 240);
+                            Math.abs(o.cruise - d) > 1 && (o.cruise += (d - o.cruise) * (1 - Math.exp(-(o.sportPush ? 1.2 : 2.5) * e)));
+                            let f = this.laneX(o.lane);
+                            o.x += (f - o.x) * (1 - Math.exp(-12 * e)), o.rot = 0, o.yieldState === `idle` && (o.signal = 0)
                         }
-                        let o = Math.min(a.cruise, r.get(a) ?? 1 / 0),
-                            s = i > 0 ? n[i - 1] ?? null : null;
-                        if (a.yieldState === `changing` && a.targetLane !== a.lane)
-                            for (let e of t[a.targetLane] ?? []) e === a || e.hit || e.z <= a.z || (!s || e.z < s.z) && (s = e);
-                        if (s) {
-                            let e = s.z - a.z,
-                                t = (a.h + s.h) / 2 / this.k * 1.35 + 2.5;
-                            e < t * 1.7 && (o = Math.min(o, s.speed * (e < t ? .75 : .95))), e < t && (a.speed = Math.min(a.speed, s.speed))
+                        let c = Math.min(o.cruise, a.get(o) ?? 1 / 0),
+                            l = i > 0 ? n[i - 1] ?? null : null;
+                        if (o.yieldState === `changing` && o.targetLane !== o.lane)
+                            for (let e of t[o.targetLane] ?? []) e === o || e.hit || e.z <= o.z || (!l || e.z < l.z) && (l = e);
+                        if (l) {
+                            let e = l.z - o.z,
+                                t = (o.h + l.h) / 2 / this.k * 1.35 + 2.5;
+                            e < t * 1.7 && (c = Math.min(c, l.speed * (e < t ? .75 : .95))), e < t && (o.speed = Math.min(o.speed, l.speed))
                         }
-                        a.speed += (o - a.speed) * (1 - Math.exp(-5 * e))
+                        o.speed += (c - o.speed) * (1 - Math.exp(-5 * e))
                     }
-                    if (a.z += a.speed / 3.6 * e, a.y = this.baseY - (a.z - this.pz) * this.k, a.signalTimer += e, this.threeD && Fv(a.z)) {
+                    if (o.z += o.speed / 3.6 * e, o.y = this.baseY - (o.z - this.pz) * this.k, o.signalTimer += e, this.threeD && Fv(o.z)) {
                         let e = this.laneW / 3.6,
                             t = this.roadX + this.roadW / 2,
-                            n = Gv(a.w / e, a.h / e, a.rot) * e,
-                            r = GT(a.x, t - n, t + n);
-                        r !== a.x && (a.x = r, a.vx = 0, a.hit && (a.vr = 0))
+                            n = Gv(o.w / e, o.h / e, o.rot) * e,
+                            r = GT(o.x, t - n, t + n);
+                        r !== o.x && (o.x = r, o.vx = 0, o.hit && (o.vr = 0))
                     }
                 }
-            let i = this.threeD ? this.baseY + 115 * this.k : this.H + 260,
-                a = this.threeD ? this.baseY - 650 * this.k : -this.H * 1.6;
-            this.traffic = this.traffic.filter(e => e.y < i && e.y > a)
+            let o = this.threeD ? this.baseY + 115 * this.k : this.H + 260,
+                s = this.threeD ? this.baseY - 650 * this.k : -this.H * 1.6;
+            this.traffic = this.traffic.filter(e => e.y < o && e.y > s)
         }
         mergeRoom(e) {
             for (let t of this.traffic) {
@@ -42609,6 +42608,7 @@ var NT = 3.5,
                 l = c ? c[0] * s : a.type === `bus` ? this.carW * 1.05 : this.carW * .94,
                 u = $(a.minSpeed, a.maxSpeed) + Math.min(25, this.distance / 400);
             this.traffic.push({
+                npcId: ++this.npcSequence,
                 x: this.laneX(o),
                 y: Qy(this.baseY, e, this.pz, this.k),
                 z: e,
@@ -43543,7 +43543,7 @@ function aE() {
             } = await _x(async () => {
                 let {
                     loadCar: e
-                } = await import(`./models3d-v2.js`);
+                } = await import(`./models3d-v3.js`);
                 return {
                     loadCar: e
                 }
@@ -43773,7 +43773,7 @@ function aE() {
                 await paint();
                 if (!o.current) {
                     stage(20, `Montando a rodovia…`);
-                    const { Scene3D } = await import(`./render3d-v2.js`);
+                    const { Scene3D } = await import(`./render3d-v3.js`);
                     try {
                         o.current = new Scene3D(n.current, r.current, () => surface.dataset.sceneReady = `true`);
                     } catch (error) {
