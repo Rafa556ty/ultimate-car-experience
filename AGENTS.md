@@ -28,3 +28,7 @@ use the editor.
   own key and store it in Secrets.
 - **Secrets.** Lovable manages them. Do not put secret values in the repo.
 <!-- LOVABLE:END -->
+
+## Game
+- The game is a prebuilt bundle in public/game (from the original repo); edit those JS files directly. Why: no original source exists.
+- Models over 9 MB live in Lovable Assets (src/assets/game) and the bundle points at their URLs. Why: large files can't be stored in the repo.
