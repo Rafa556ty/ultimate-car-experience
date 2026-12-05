@@ -44,7 +44,7 @@ function Index() {
     client ??= new Promise<void>((resolve, reject) => {
       const script = document.createElement("script");
       script.type = "module";
-      script.src = "/game/index-DuOUL_MB.js";
+      script.src = "/game/index-v2.js";
       script.onload = () => resolve();
       script.onerror = reject;
       document.head.appendChild(script);

@@ -1,4 +1,4 @@
-const __vite__mapDeps = (i, m = __vite__mapDeps, d = (m.f || (m.f = ["game/render3d-teaDocZO.js", "game/car-paint-CZV343VP.js", "game/models3d-V6Ia9SyV.js"]))) => i.map(i => d[i]);
+const __vite__mapDeps = (i, m = __vite__mapDeps, d = (m.f || (m.f = ["game/render3d-v2.js", "game/car-paint-v2.js", "game/models3d-v2.js"]))) => i.map(i => d[i]);
 var e = Object.create,
     t = Object.defineProperty,
     n = Object.getOwnPropertyDescriptor,
@@ -39787,7 +39787,7 @@ function gw({
             } = await _x(async () => {
                 let {
                     applyCarCustom: e
-                } = await import(`./car-paint-CZV343VP.js`);
+                } = await import(`./car-paint-v2.js`);
                 return {
                     applyCarCustom: e
                 }
@@ -39837,7 +39837,7 @@ function gw({
                     } = await _x(async () => {
                         let {
                             OrbitControls: e
-                        } = await import(`./OrbitControls-CoTRvSQ7.js`);
+                        } = await import(`./OrbitControls-v2.js`);
                         return {
                             OrbitControls: e
                         }
@@ -39854,7 +39854,7 @@ function gw({
                     } = await _x(async () => {
                         let {
                             RoomEnvironment: e
-                        } = await import(`./RoomEnvironment-BEPuPMX0.js`);
+                        } = await import(`./RoomEnvironment-v2.js`);
                         return {
                             RoomEnvironment: e
                         }
@@ -39865,7 +39865,7 @@ function gw({
                 }, []);
             if (e) return;
             const [{ loadCar }, { addGarageEnvironment: M }] = await Promise.all([
-                import(`./models3d-V6Ia9SyV.js`), import(`./garage-environment-0_ZJ1QBb.js`)
+                import(`./models3d-v2.js`), import(`./garage-environment-v2.js`)
             ]);
             if (e) return;
             const C = await loadCar(n);
@@ -40324,11 +40324,7 @@ var bw = {
         "huracan-evo": `/game/media/store-huracan-evo.jpg`,
         "laferrari": `/game/media/store-laferrari.jpg`
     },
-    Sw = [{
-        id: `revuelto`,
-        name: `Revuelto`,
-        logo: bw.url
-    }, ...mw.map(e => ({
+    Sw = [...mw.map(e => ({
         id: e.id,
         name: e.name,
         logo: hw[e.id]
@@ -40360,7 +40356,7 @@ function Tw({
     onPick: i,
     busy: a
 }) {
-    let [o, s] = (0, Y.useState)(null), [c, l] = (0, Y.useState)(`revuelto`), u = ww(c), d = Sw.find(e => e.id === c);
+    let [o, s] = (0, Y.useState)(null), [c, l] = (0, Y.useState)(`lamborghini`), u = ww(c), d = Sw.find(e => e.id === c);
     return (0, Q.jsxs)(`section`, {
         role: `dialog`,
         "aria-modal": `true`,
@@ -42183,7 +42179,7 @@ var NT = 3.5,
                 if (t.x < r || t.x > i) {
                     let n = t.x < r ? -1 : 1,
                         a = this.threeD ? Kv(n * t.vx / (this.laneW / 3.6), t.speed) : 0;
-                    a > 0 && a >= .12 && performance.now() - (this.wallHitT || 0) > 700 && (this.wallHitT = performance.now(), this.wallHits = (this.wallHits || 0) + 1, window.dispatchEvent(new CustomEvent(`highway:hits`, { detail: this.wallHits })), this.wallHits >= 5 && (this.phase = `crashed`, this.gameOverOutcome = `crash`, this.crashT = 0, this.emitT = 0, this.shake = 18, this.flash = .85, this.audio?.crash())), a > 0 ? (this.railHit = {
+                    t.speed > 25 && performance.now() - (this.wallHitT || 0) > 700 && (this.wallHitT = performance.now(), this.wallHits = (this.wallHits || 0) + 1, window.dispatchEvent(new CustomEvent(`highway:hits`, { detail: this.wallHits })), this.wallHits >= 5 && (this.phase = `crashed`, this.gameOverOutcome = `crash`, this.crashT = 0, this.emitT = 0, this.shake = 18, this.flash = .85, this.audio?.crash())), a > 0 ? (this.railHit = {
                         id: ++this.railHitId,
                         side: n,
                         severity: a
@@ -43547,7 +43543,7 @@ function aE() {
             } = await _x(async () => {
                 let {
                     loadCar: e
-                } = await import(`./models3d-V6Ia9SyV.js`);
+                } = await import(`./models3d-v2.js`);
                 return {
                     loadCar: e
                 }
@@ -43777,7 +43773,7 @@ function aE() {
                 await paint();
                 if (!o.current) {
                     stage(20, `Montando a rodovia…`);
-                    const { Scene3D } = await import(`./render3d-teaDocZO.js`);
+                    const { Scene3D } = await import(`./render3d-v2.js`);
                     try {
                         o.current = new Scene3D(n.current, r.current, () => surface.dataset.sceneReady = `true`);
                     } catch (error) {
